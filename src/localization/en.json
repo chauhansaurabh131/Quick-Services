@@ -111,6 +111,8 @@
   "address_limit_msg": "You can only add up to 3 addresses. Please delete one to add a new address.",
   "notification": "Notification",
   "pushNotification": "Push Notification",
+  "promotionOffers": "Promotion & Offers",
+  "bookingUpdates": "Booking Updates",
   "emailAlerts": "Email Alerts",
   "privacySecurity": "Privacy & Security",
   "clearSearchHistory": "Clear Search History",

@@ -10,7 +10,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { useDispatch, useSelector } from 'react-redux';
+import { useDispatch } from 'react-redux';
 import { colors } from '../../../utils/colors';
 import { fontFamily, fontSize, hp, wp } from '../../../utils/helpers';
 import { icons } from '../../../assets';
@@ -20,8 +20,8 @@ import { registerVendor } from '../../../actions/customerAuthActions';
 const VendorRegistrationScreen = () => {
   const navigation = useNavigation();
   const dispatch = useDispatch();
-  const { loading } = useSelector(state => state.auth || {});
 
+  const [submitting, setSubmitting] = useState(false);
   const [businessName, setBusinessName] = useState('');
   const [emailOrMobile, setEmailOrMobile] = useState('');
   const [keyboardVisible, setKeyboardVisible] = useState(false);
@@ -80,8 +80,10 @@ const VendorRegistrationScreen = () => {
       JSON.stringify(payload, null, 2),
     );
 
+    setSubmitting(true);
     dispatch(
       registerVendor(payload, (error, response) => {
+        setSubmitting(false);
         if (error) {
           Alert.alert(
             'Registration Failed',
@@ -226,7 +228,7 @@ const VendorRegistrationScreen = () => {
           <TouchableOpacity
             onPress={handleContinue}
             activeOpacity={0.6}
-            disabled={!isFormValid || loading}
+            disabled={!isFormValid || submitting}
             style={{
               height: hp(50),
               borderRadius: hp(25),
@@ -234,9 +236,9 @@ const VendorRegistrationScreen = () => {
               alignItems: 'center',
               justifyContent: 'center',
               marginHorizontal: wp(36),
-              opacity: isFormValid && !loading ? 1 : 0.5,
+              opacity: isFormValid && !submitting ? 1 : 0.5,
             }}>
-            {loading ? (
+            {submitting ? (
               <ActivityIndicator color={colors.white} size="large" />
             ) : (
               <Text

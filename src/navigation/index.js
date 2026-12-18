@@ -22,6 +22,7 @@ import ServiceCancelledScreen from '../screen/customerAllScreen/myBookings/servi
 import DetailsScreen from '../screen/customerAllScreen/myBookings/detailsScreen';
 import AccountTypeScreen from '../screen/accountTypeScreen';
 import VendorBasicInfoScreen from '../screen/vendorAllScreen/vendorBasicInfoScreen';
+import VendorBusinessProfileScreen from '../screen/vendorAllScreen/vendorBusinessProfileScreen';
 import VendorBusinessAddressScreen from '../screen/vendorAllScreen/vendorBusinessAddressScreen';
 import KycDetailsScreen from '../screen/vendorAllScreen/kycDetailsScreen';
 import PreBookingServiceScreen from '../screen/customerAllScreen/preBookingServiceScreen';
@@ -29,6 +30,7 @@ import EditProfileScreen from '../screen/customerAllScreen/editProfile';
 
 import FaceCaptureScreen from '../screen/customerAllScreen/demoScreen/FaceCaptureScreen';
 import VendorServiceAndPricingScreen from '../screen/vendorAllScreen/vendorServiceAndPricingScreen';
+import VendorManageServiceAndPricingScreen from '../screen/vendorAllScreen/vendorManageServiceAndPricingScreen';
 import VendorBankDetailsPayoutsScreen from '../screen/vendorAllScreen/vendorBankDetailsPayoutsScreen';
 import BottomTabNavigatorVendor from './BottomTabNavigatorVendor';
 import VendorWorkingScreen from '../screen/vendorAllScreen/vendorWorkingScreen';
@@ -126,6 +128,11 @@ const Navigation = () => {
         />
 
         <Stack.Screen
+          name="VendorBusinessProfileScreen"
+          component={VendorBusinessProfileScreen}
+        />
+
+        <Stack.Screen
           name="VendorBusinessAddressScreen"
           component={VendorBusinessAddressScreen}
         />
@@ -136,6 +143,11 @@ const Navigation = () => {
         <Stack.Screen
           name="VendorServiceAndPricingScreen"
           component={VendorServiceAndPricingScreen}
+        />
+
+        <Stack.Screen
+          name="VendorManageServiceAndPricingScreen"
+          component={VendorManageServiceAndPricingScreen}
         />
 
         <Stack.Screen

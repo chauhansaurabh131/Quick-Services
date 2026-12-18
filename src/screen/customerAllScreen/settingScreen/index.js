@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -10,30 +10,194 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { colors } from '../../../utils/colors';
-import { fontFamily, fontSize, hp, wp } from '../../../utils/helpers';
-import { icons } from '../../../assets';
-import { useNavigation } from '@react-navigation/native';
-import { useTranslation } from 'react-i18next';
-import { useDispatch } from 'react-redux';
-import { deleteAccount } from '../../../actions/customerAuthActions';
+import {colors} from '../../../utils/colors';
+import {fontFamily, fontSize, hp, wp} from '../../../utils/helpers';
+import {icons} from '../../../assets';
+import {useNavigation} from '@react-navigation/native';
+import {useTranslation} from 'react-i18next';
+import {useDispatch, useSelector} from 'react-redux';
+import {
+  deleteAccount,
+  getNotificationSettings,
+  updateNotificationSettings,
+} from '../../../actions/customerAuthActions';
 import RBSheet from 'react-native-raw-bottom-sheet';
 import SwitchButton from '../../../components/switchButton';
 import DeviceInfo from 'react-native-device-info';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const SettingScreen = () => {
   const dispatch = useDispatch();
   const navigation = useNavigation();
 
   const refRBSheet = useRef();
-  const { t, i18n } = useTranslation();
+  const {t, i18n} = useTranslation();
+
+  const notificationSettings = useSelector(
+    state => state.auth?.notificationSettings,
+  );
 
   const [notification, setNotification] = useState(false);
+  const [isUpdatingNotification, setIsUpdatingNotification] = useState(false);
+  const [promotions, setPromotions] = useState(false);
+  const [isUpdatingPromo, setIsUpdatingPromo] = useState(false);
+  const [bookingUpdates, setBookingUpdates] = useState(false);
+  const [isUpdatingBooking, setIsUpdatingBooking] = useState(false);
   const [email, setEmail] = useState(false);
   const [deleteModalVisible, setDeleteModalVisible] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
   const appVersion = DeviceInfo.getVersion();
+
+  useEffect(() => {
+    dispatch(
+      getNotificationSettings((err, res) => {
+        if (!err && res) {
+          const isEnabled = Boolean(
+            res?.pushEnabled ?? res?.data?.pushEnabled ?? false,
+          );
+          const promoEnabled = Boolean(
+            res?.promotions ?? res?.data?.promotions ?? false,
+          );
+          const bookingEnabled = Boolean(
+            res?.bookingUpdates ?? res?.data?.bookingUpdates ?? false,
+          );
+          setNotification(isEnabled);
+          setPromotions(promoEnabled);
+          setBookingUpdates(bookingEnabled);
+          AsyncStorage.setItem('pushNotification', String(isEnabled));
+          AsyncStorage.setItem('promotions', String(promoEnabled));
+          AsyncStorage.setItem('bookingUpdates', String(bookingEnabled));
+        }
+      }),
+    );
+  }, [dispatch]);
+
+  useEffect(() => {
+    if (notificationSettings?.pushEnabled !== undefined) {
+      setNotification(Boolean(notificationSettings.pushEnabled));
+    }
+    if (notificationSettings?.promotions !== undefined) {
+      setPromotions(Boolean(notificationSettings.promotions));
+    }
+    if (notificationSettings?.bookingUpdates !== undefined) {
+      setBookingUpdates(Boolean(notificationSettings.bookingUpdates));
+    }
+  }, [notificationSettings]);
+
+  const handleTogglePromotions = value => {
+    if (isUpdatingPromo) {
+      return;
+    }
+
+    const previousVal = promotions;
+    setPromotions(value);
+    setIsUpdatingPromo(true);
+
+    const payload = {
+      promotions: Boolean(value),
+    };
+
+    dispatch(
+      updateNotificationSettings(payload, (err, res) => {
+        setIsUpdatingPromo(false);
+        if (err) {
+          console.log(
+            '[SettingScreen] updateNotificationSettings promotions error:',
+            err,
+          );
+          setPromotions(previousVal);
+          Alert.alert(
+            'Error',
+            err?.message ||
+              err?.msg ||
+              'Failed to update notification settings. Please try again.',
+          );
+        } else {
+          AsyncStorage.setItem('promotions', String(value));
+          console.log(
+            '[SettingScreen] updateNotificationSettings promotions success:',
+            res,
+          );
+        }
+      }),
+    );
+  };
+
+  const handleToggleBookingUpdates = value => {
+    if (isUpdatingBooking) {
+      return;
+    }
+
+    const previousVal = bookingUpdates;
+    setBookingUpdates(value);
+    setIsUpdatingBooking(true);
+
+    const payload = {
+      bookingUpdates: Boolean(value),
+    };
+
+    dispatch(
+      updateNotificationSettings(payload, (err, res) => {
+        setIsUpdatingBooking(false);
+        if (err) {
+          console.log(
+            '[SettingScreen] updateNotificationSettings bookingUpdates error:',
+            err,
+          );
+          setBookingUpdates(previousVal);
+          Alert.alert(
+            'Error',
+            err?.message ||
+              err?.msg ||
+              'Failed to update notification settings. Please try again.',
+          );
+        } else {
+          AsyncStorage.setItem('bookingUpdates', String(value));
+          console.log(
+            '[SettingScreen] updateNotificationSettings bookingUpdates success:',
+            res,
+          );
+        }
+      }),
+    );
+  };
+
+  const handleToggleNotification = value => {
+    if (isUpdatingNotification) {
+      return;
+    }
+
+    const previousVal = notification;
+    setNotification(value);
+    setIsUpdatingNotification(true);
+
+    const payload = {
+      pushEnabled: Boolean(value),
+    };
+
+    dispatch(
+      updateNotificationSettings(payload, (err, res) => {
+        setIsUpdatingNotification(false);
+        if (err) {
+          console.log('[SettingScreen] updateNotificationSettings error:', err);
+          setNotification(previousVal);
+          Alert.alert(
+            'Error',
+            err?.message ||
+              err?.msg ||
+              'Failed to update notification settings. Please try again.',
+          );
+        } else {
+          AsyncStorage.setItem('pushNotification', String(value));
+          console.log(
+            '[SettingScreen] updateNotificationSettings success:',
+            res,
+          );
+        }
+      }),
+    );
+  };
 
   const handleDeleteAccount = () => {
     if (isDeleting) {
@@ -48,7 +212,9 @@ const SettingScreen = () => {
           console.log('[SettingScreen] deleteAccount error:', err);
           Alert.alert(
             'Error',
-            err?.message || err?.msg || 'Failed to delete account. Please try again.',
+            err?.message ||
+              err?.msg ||
+              'Failed to delete account. Please try again.',
           );
           return;
         }
@@ -56,7 +222,7 @@ const SettingScreen = () => {
         setDeleteModalVisible(false);
         navigation.reset({
           index: 0,
-          routes: [{ name: 'AccountTypeScreen' }],
+          routes: [{name: 'AccountTypeScreen'}],
         });
       }),
     );
@@ -69,7 +235,7 @@ const SettingScreen = () => {
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.white }}>
+    <SafeAreaView style={{flex: 1, backgroundColor: colors.white}}>
       <View
         style={{
           height: hp(50),
@@ -109,11 +275,11 @@ const SettingScreen = () => {
       </View>
 
       <View
-        style={{ width: '100%', height: hp(1), backgroundColor: '#E3E3E3' }}
+        style={{width: '100%', height: hp(1), backgroundColor: '#E3E3E3'}}
       />
 
       <ScrollView>
-        <View style={{ marginHorizontal: wp(22), marginTop: hp(26) }}>
+        <View style={{marginHorizontal: wp(22), marginTop: hp(26)}}>
           <Text
             style={{
               color: colors.pureBlack,
@@ -181,7 +347,7 @@ const SettingScreen = () => {
               justifyContent: 'space-between',
               marginTop: hp(25),
             }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <View style={{flexDirection: 'row', alignItems: 'center'}}>
               <View
                 style={{
                   width: hp(29),
@@ -193,7 +359,7 @@ const SettingScreen = () => {
                 }}>
                 <Image
                   source={icons.list_Icon}
-                  style={{ width: hp(11), height: hp(12), resizeMode: 'contain' }}
+                  style={{width: hp(11), height: hp(12), resizeMode: 'contain'}}
                 />
               </View>
 
@@ -208,7 +374,7 @@ const SettingScreen = () => {
               </Text>
             </View>
 
-            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <View style={{flexDirection: 'row', alignItems: 'center'}}>
               <Text
                 style={{
                   color: colors.black,
@@ -219,8 +385,8 @@ const SettingScreen = () => {
                 {i18n.language === 'hi'
                   ? 'हिन्दी'
                   : i18n.language === 'gu'
-                    ? 'ગુજરાતી'
-                    : 'English'}
+                  ? 'ગુજરાતી'
+                  : 'English'}
               </Text>
 
               <Image
@@ -229,7 +395,7 @@ const SettingScreen = () => {
                   width: hp(9),
                   height: hp(6),
                   resizeMode: 'contain',
-                  transform: [{ rotate: '-90deg' }],
+                  transform: [{rotate: '-90deg'}],
                   top: -2,
                 }}
               />
@@ -246,11 +412,11 @@ const SettingScreen = () => {
             {t('notification')}
           </Text>
 
-          <TouchableOpacity
-            onPress={() => {
-              // navigation.navigate('SettingScreen');
-            }}
+          {/* Push Notification */}
+          {/* <TouchableOpacity
+            onPress={() => handleToggleNotification(!notification)}
             activeOpacity={0.6}
+            disabled={isUpdatingNotification}
             style={{
               flexDirection: 'row',
               alignItems: 'center',
@@ -286,18 +452,23 @@ const SettingScreen = () => {
 
             <SwitchButton
               value={notification}
-              onChange={v => setNotification(v)}
+              disabled={isUpdatingNotification}
+              onChange={handleToggleNotification}
             />
-          </TouchableOpacity>
+          </TouchableOpacity> */}
 
-          <View
+          {/* Promotion & Offers */}
+          <TouchableOpacity
+            onPress={() => handleTogglePromotions(!promotions)}
+            activeOpacity={0.6}
+            disabled={isUpdatingPromo}
             style={{
               flexDirection: 'row',
               alignItems: 'center',
               justifyContent: 'space-between',
               marginTop: hp(25),
             }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <View style={{flexDirection: 'row', alignItems: 'center'}}>
               <View
                 style={{
                   width: hp(29),
@@ -309,7 +480,93 @@ const SettingScreen = () => {
                 }}>
                 <Image
                   source={icons.list_Icon}
-                  style={{ width: hp(11), height: hp(12), resizeMode: 'contain' }}
+                  style={{width: hp(11), height: hp(12), resizeMode: 'contain'}}
+                />
+              </View>
+
+              <Text
+                style={{
+                  color: colors.pureBlack,
+                  fontSize: fontSize(16),
+                  fontFamily: fontFamily.poppins400,
+                  marginLeft: wp(18),
+                }}>
+                {t('promotionOffers')}
+              </Text>
+            </View>
+
+            <SwitchButton
+              value={promotions}
+              disabled={isUpdatingPromo}
+              onChange={handleTogglePromotions}
+            />
+          </TouchableOpacity>
+
+          {/* Booking Updates */}
+          <TouchableOpacity
+            onPress={() => handleToggleBookingUpdates(!bookingUpdates)}
+            activeOpacity={0.6}
+            disabled={isUpdatingBooking}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              marginTop: hp(25),
+            }}>
+            <View style={{flexDirection: 'row', alignItems: 'center'}}>
+              <View
+                style={{
+                  width: hp(29),
+                  height: hp(29),
+                  borderRadius: hp(50),
+                  backgroundColor: '#F6F0FF',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}>
+                <Image
+                  source={icons.list_Icon}
+                  style={{width: hp(11), height: hp(12), resizeMode: 'contain'}}
+                />
+              </View>
+
+              <Text
+                style={{
+                  color: colors.pureBlack,
+                  fontSize: fontSize(16),
+                  fontFamily: fontFamily.poppins400,
+                  marginLeft: wp(18),
+                }}>
+                {t('bookingUpdates')}
+              </Text>
+            </View>
+
+            <SwitchButton
+              value={bookingUpdates}
+              disabled={isUpdatingBooking}
+              onChange={handleToggleBookingUpdates}
+            />
+          </TouchableOpacity>
+
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              marginTop: hp(25),
+            }}>
+            <View style={{flexDirection: 'row', alignItems: 'center'}}>
+              <View
+                style={{
+                  width: hp(29),
+                  height: hp(29),
+                  borderRadius: hp(50),
+                  backgroundColor: '#F6F0FF',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}>
+                <Image
+                  source={icons.list_Icon}
+                  style={{width: hp(11), height: hp(12), resizeMode: 'contain'}}
                 />
               </View>
 
@@ -397,7 +654,7 @@ const SettingScreen = () => {
               justifyContent: 'space-between',
               marginTop: hp(25),
             }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <View style={{flexDirection: 'row', alignItems: 'center'}}>
               <View
                 style={{
                   width: hp(29),
@@ -409,7 +666,7 @@ const SettingScreen = () => {
                 }}>
                 <Image
                   source={icons.list_Icon}
-                  style={{ width: hp(11), height: hp(12), resizeMode: 'contain' }}
+                  style={{width: hp(11), height: hp(12), resizeMode: 'contain'}}
                 />
               </View>
 
@@ -436,7 +693,7 @@ const SettingScreen = () => {
               justifyContent: 'space-between',
               marginTop: hp(25),
             }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <View style={{flexDirection: 'row', alignItems: 'center'}}>
               <View
                 style={{
                   width: hp(29),
@@ -448,7 +705,7 @@ const SettingScreen = () => {
                 }}>
                 <Image
                   source={icons.list_Icon}
-                  style={{ width: hp(11), height: hp(12), resizeMode: 'contain' }}
+                  style={{width: hp(11), height: hp(12), resizeMode: 'contain'}}
                 />
               </View>
 
@@ -475,7 +732,7 @@ const SettingScreen = () => {
               justifyContent: 'space-between',
               marginTop: hp(25),
             }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <View style={{flexDirection: 'row', alignItems: 'center'}}>
               <View
                 style={{
                   width: hp(29),
@@ -487,7 +744,7 @@ const SettingScreen = () => {
                 }}>
                 <Image
                   source={icons.list_Icon}
-                  style={{ width: hp(11), height: hp(12), resizeMode: 'contain' }}
+                  style={{width: hp(11), height: hp(12), resizeMode: 'contain'}}
                 />
               </View>
 
@@ -559,7 +816,7 @@ const SettingScreen = () => {
           },
         }}>
         <TouchableOpacity
-          style={{ paddingVertical: 15 }}
+          style={{paddingVertical: 15}}
           onPress={() => selectLanguage('en')}>
           <Text
             style={{
@@ -572,7 +829,7 @@ const SettingScreen = () => {
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={{ paddingVertical: 15 }}
+          style={{paddingVertical: 15}}
           onPress={() => selectLanguage('hi')}>
           <Text
             style={{
@@ -585,7 +842,7 @@ const SettingScreen = () => {
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={{ paddingVertical: 15 }}
+          style={{paddingVertical: 15}}
           onPress={() => selectLanguage('gu')}>
           <Text
             style={{

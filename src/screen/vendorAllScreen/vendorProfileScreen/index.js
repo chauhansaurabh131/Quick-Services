@@ -1,4 +1,4 @@
-import React, {useCallback, useEffect, useRef, useState} from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -12,32 +12,32 @@ import {
   View,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import {useDispatch, useSelector} from 'react-redux';
-import {launchImageLibrary} from 'react-native-image-picker';
-import {s3Api} from '../../../apis';
+import { useDispatch, useSelector } from 'react-redux';
+import { launchImageLibrary } from 'react-native-image-picker';
+import { s3Api } from '../../../apis';
 import {
   getMyAvailability,
   getVendorUserDetails,
   logoutUser,
   updateVendorProfile,
 } from '../../../actions/customerAuthActions';
-import {colors} from '../../../utils/colors';
-import {fontFamily, fontSize, hp, wp} from '../../../utils/helpers';
-import {icons} from '../../../assets';
-import {useFocusEffect, useNavigation} from '@react-navigation/native';
+import { colors } from '../../../utils/colors';
+import { fontFamily, fontSize, hp, wp } from '../../../utils/helpers';
+import { icons } from '../../../assets';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import DeviceInfo from 'react-native-device-info';
 
 const rangeOptions = [
-  {distance: '1–5', fee: '100.00', percentage: 25, radius: 5},
-  {distance: '1–10', fee: '150.00', percentage: 62.5, radius: 10},
-  {distance: '1–15', fee: '200.00', percentage: 100, radius: 15},
+  { distance: '1–5', fee: '100.00', percentage: 25, radius: 5 },
+  { distance: '1–10', fee: '150.00', percentage: 62.5, radius: 10 },
+  { distance: '1–15', fee: '200.00', percentage: 100, radius: 15 },
 ];
 
 const VendorProfileScreen = () => {
   const navigation = useNavigation();
   const dispatch = useDispatch();
 
-  const {user, vendorUserDetails} = useSelector(state => state.auth || {});
+  const { user, vendorUserDetails } = useSelector(state => state.auth || {});
 
   const reduxUser =
     user?.user || user?.data?.user || user?.vendorUser || user || {};
@@ -94,7 +94,7 @@ const VendorProfileScreen = () => {
     const newRadius = selectedOption.radius;
     setConfirmLoading(true);
     dispatch(
-      updateVendorProfile({serviceRadius: newRadius}, (error, response) => {
+      updateVendorProfile({ serviceRadius: newRadius }, (error, response) => {
         setConfirmLoading(false);
         if (error) {
           console.log('Error updating serviceRadius:', error);
@@ -223,16 +223,16 @@ const VendorProfileScreen = () => {
           const parsed = JSON.parse(storedUser);
           const pic = extractPicUrl(
             parsed?.profilePic ||
-              parsed?.profileImage ||
-              parsed?.userProfilePic ||
-              parsed?.vendorUser?.profilePic ||
-              parsed?.vendorUser?.profileImage,
+            parsed?.profileImage ||
+            parsed?.userProfilePic ||
+            parsed?.vendorUser?.profilePic ||
+            parsed?.vendorUser?.profileImage,
           );
           if (pic) {
             setAsyncImage(pic);
           }
         }
-      } catch (err) {}
+      } catch (err) { }
     };
     loadStoragePic();
   }, []);
@@ -260,7 +260,10 @@ const VendorProfileScreen = () => {
     extractPicUrl(vendorUserDetails?.data?.profileImage) ||
     extractPicUrl(vendorUserDetails?.vendorUser?.profilePic) ||
     extractPicUrl(vendorUserDetails?.vendorUser?.profileImage) ||
-    'https://images.unsplash.com/photo-1560066984-138dadb4c035';
+    extractPicUrl(vendorUserDetails?.userProfilePic) ||
+    extractPicUrl(vendorUserDetails?.data?.userProfilePic) ||
+    extractPicUrl(vendorUserDetails?.vendorUser?.userProfilePic) ||
+    null;
 
   const vendorTitle =
     reduxUser?.businessName ||
@@ -346,7 +349,7 @@ const VendorProfileScreen = () => {
             resData.presignedUrl ||
             resData.putUrl ||
             (typeof resData.url === 'string' &&
-            resData.url.includes('X-Amz-Algorithm')
+              resData.url.includes('X-Amz-Algorithm')
               ? resData.url
               : null);
 
@@ -364,7 +367,7 @@ const VendorProfileScreen = () => {
 
             let s3UploadRes = await fetch(presignedUploadUrl, {
               method: 'PUT',
-              headers: {'Content-Type': contentType},
+              headers: { 'Content-Type': contentType },
               body: blob,
             });
 
@@ -419,13 +422,13 @@ const VendorProfileScreen = () => {
                 JSON.stringify(updatedStoredUser),
               );
             }
-          } catch (e) {}
+          } catch (e) { }
 
           setAsyncImage(displayUrl);
 
           dispatch(
             updateVendorProfile(
-              {profilePic: displayUrl, profileImage: displayUrl},
+              { profilePic: displayUrl, profileImage: displayUrl },
               (err, res) => {
                 setUploadingImage(false);
                 if (err) {
@@ -450,7 +453,7 @@ const VendorProfileScreen = () => {
 
   const handleLogout = () => {
     Alert.alert('Logout', 'Are you sure you want to logout?', [
-      {text: 'Cancel', style: 'cancel'},
+      { text: 'Cancel', style: 'cancel' },
       {
         text: 'Logout',
         style: 'destructive',
@@ -463,7 +466,7 @@ const VendorProfileScreen = () => {
           dispatch(logoutUser());
           navigation.reset({
             index: 0,
-            routes: [{name: 'AccountTypeScreen'}],
+            routes: [{ name: 'AccountTypeScreen' }],
           });
         },
       },
@@ -473,7 +476,7 @@ const VendorProfileScreen = () => {
   const appVersion = DeviceInfo.getVersion();
 
   return (
-    <SafeAreaView style={{flex: 1, backgroundColor: colors.white}}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.white }}>
       {/* HEADER */}
       <View
         style={{
@@ -511,11 +514,11 @@ const VendorProfileScreen = () => {
       </View>
 
       {/* Divider */}
-      <View style={{height: 1, backgroundColor: '#E3E3E3'}} />
+      <View style={{ height: 1, backgroundColor: '#E3E3E3' }} />
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        style={{paddingBottom: hp(200)}}>
+        style={{ paddingBottom: hp(200) }}>
         {/* Profile Image with Black Circular Edit Button Badge */}
         <View
           style={{
@@ -523,54 +526,83 @@ const VendorProfileScreen = () => {
             marginTop: hp(20),
             position: 'relative',
           }}>
-          <Image
-            key={displayProfileImageUri}
-            source={{
-              uri: displayProfileImageUri,
-            }}
+          <TouchableOpacity
+            activeOpacity={0.85}
+            disabled={uploadingImage}
+            onPress={openGallery}
             style={{
               width: hp(120),
               height: hp(120),
-              resizeMode: 'cover',
               borderRadius: hp(60),
-            }}
-          />
-
-          <TouchableOpacity
-            activeOpacity={0.8}
-            onPress={openGallery}
-            style={{
-              position: 'absolute',
-              bottom: 0,
-              right: 0,
-              width: hp(38),
-              height: hp(38),
-              borderRadius: hp(19),
-              backgroundColor: '#000000',
+              backgroundColor: '#F2F2F2',
+              overflow: 'hidden',
               justifyContent: 'center',
               alignItems: 'center',
-              borderWidth: 2,
-              borderColor: colors.white,
-              elevation: 4,
-              shadowColor: '#000',
-              shadowOffset: {width: 0, height: 2},
-              shadowOpacity: 0.25,
-              shadowRadius: 3,
             }}>
             {uploadingImage ? (
-              <ActivityIndicator size="small" color={colors.white} />
+              <ActivityIndicator size="large" color={colors.primaryColor} />
+            ) : displayProfileImageUri ? (
+              <Image
+                key={displayProfileImageUri}
+                source={{
+                  uri: displayProfileImageUri,
+                }}
+                style={{
+                  width: '100%',
+                  height: '100%',
+                }}
+                resizeMode="cover"
+              />
             ) : (
               <Image
-                source={icons.edit_Icon}
+                source={icons.camera_Icon}
                 style={{
-                  width: hp(16),
-                  height: hp(16),
+                  width: wp(28),
+                  height: hp(26),
                   resizeMode: 'contain',
-                  tintColor: colors.white,
                 }}
               />
             )}
           </TouchableOpacity>
+
+          {Boolean(displayProfileImageUri) && (
+            <TouchableOpacity
+              activeOpacity={0.8}
+              disabled={uploadingImage}
+              onPress={openGallery}
+              style={{
+                position: 'absolute',
+                bottom: 0,
+                right: 0,
+                width: hp(38),
+                height: hp(38),
+                borderRadius: hp(19),
+                backgroundColor: '#000000',
+                justifyContent: 'center',
+                alignItems: 'center',
+                borderWidth: 2,
+                borderColor: colors.white,
+                elevation: 4,
+                shadowColor: '#000',
+                shadowOffset: { width: 0, height: 2 },
+                shadowOpacity: 0.25,
+                shadowRadius: 3,
+              }}>
+              {uploadingImage ? (
+                <ActivityIndicator size="small" color={colors.white} />
+              ) : (
+                <Image
+                  source={icons.edit_Icon}
+                  style={{
+                    width: hp(16),
+                    height: hp(16),
+                    resizeMode: 'contain',
+                    tintColor: colors.white,
+                  }}
+                />
+              )}
+            </TouchableOpacity>
+          )}
         </View>
 
         {/* Vendor Business Title */}
@@ -628,7 +660,7 @@ const VendorProfileScreen = () => {
           </Text>
         </View>
 
-        <View style={{marginHorizontal: wp(18)}}>
+        <View style={{ marginHorizontal: wp(18) }}>
           {/* Top Divider */}
           <View
             style={{
@@ -649,7 +681,7 @@ const VendorProfileScreen = () => {
               justifyContent: 'space-between',
               marginTop: hp(22),
             }}>
-            <View style={{flexDirection: 'row', alignItems: 'center'}}>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               <View
                 style={{
                   width: hp(29),
@@ -661,7 +693,7 @@ const VendorProfileScreen = () => {
                 }}>
                 <Image
                   source={icons.list_Icon}
-                  style={{width: hp(11), height: hp(12), resizeMode: 'contain'}}
+                  style={{ width: hp(11), height: hp(12), resizeMode: 'contain' }}
                 />
               </View>
 
@@ -676,7 +708,7 @@ const VendorProfileScreen = () => {
               </Text>
             </View>
 
-            <View style={{flexDirection: 'row', alignItems: 'center'}}>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               <Text
                 style={{
                   color: colors.pureBlack,
@@ -693,7 +725,7 @@ const VendorProfileScreen = () => {
                   width: hp(9),
                   height: hp(6),
                   resizeMode: 'contain',
-                  transform: [{rotate: '-90deg'}],
+                  transform: [{ rotate: '-90deg' }],
                 }}
               />
             </View>
@@ -713,7 +745,7 @@ const VendorProfileScreen = () => {
           {/* Business Profile */}
           <TouchableOpacity
             onPress={() => {
-              navigation.navigate('VendorBasicInfoScreen');
+              navigation.navigate('VendorBusinessProfileScreen');
             }}
             activeOpacity={0.6}
             style={{
@@ -722,7 +754,7 @@ const VendorProfileScreen = () => {
               justifyContent: 'space-between',
               marginTop: hp(23),
             }}>
-            <View style={{flexDirection: 'row', alignItems: 'center'}}>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               <View
                 style={{
                   width: hp(29),
@@ -734,7 +766,7 @@ const VendorProfileScreen = () => {
                 }}>
                 <Image
                   source={icons.list_Icon}
-                  style={{width: hp(11), height: hp(12), resizeMode: 'contain'}}
+                  style={{ width: hp(11), height: hp(12), resizeMode: 'contain' }}
                 />
               </View>
 
@@ -755,7 +787,7 @@ const VendorProfileScreen = () => {
                 width: hp(9),
                 height: hp(6),
                 resizeMode: 'contain',
-                transform: [{rotate: '-90deg'}],
+                transform: [{ rotate: '-90deg' }],
               }}
             />
           </TouchableOpacity>
@@ -763,7 +795,7 @@ const VendorProfileScreen = () => {
           {/* Manage Services & Pricing */}
           <TouchableOpacity
             onPress={() => {
-              navigation.navigate('VendorServiceAndPricingScreen');
+              navigation.navigate('VendorManageServiceAndPricingScreen');
             }}
             activeOpacity={0.6}
             style={{
@@ -772,7 +804,7 @@ const VendorProfileScreen = () => {
               justifyContent: 'space-between',
               marginTop: hp(27),
             }}>
-            <View style={{flexDirection: 'row', alignItems: 'center'}}>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               <View
                 style={{
                   width: hp(29),
@@ -784,7 +816,7 @@ const VendorProfileScreen = () => {
                 }}>
                 <Image
                   source={icons.list_Icon}
-                  style={{width: hp(11), height: hp(12), resizeMode: 'contain'}}
+                  style={{ width: hp(11), height: hp(12), resizeMode: 'contain' }}
                 />
               </View>
 
@@ -805,7 +837,7 @@ const VendorProfileScreen = () => {
                 width: hp(9),
                 height: hp(6),
                 resizeMode: 'contain',
-                transform: [{rotate: '-90deg'}],
+                transform: [{ rotate: '-90deg' }],
               }}
             />
           </TouchableOpacity>
@@ -822,7 +854,7 @@ const VendorProfileScreen = () => {
               justifyContent: 'space-between',
               marginTop: hp(27),
             }}>
-            <View style={{flexDirection: 'row', alignItems: 'center'}}>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               <View
                 style={{
                   width: hp(29),
@@ -834,7 +866,7 @@ const VendorProfileScreen = () => {
                 }}>
                 <Image
                   source={icons.list_Icon}
-                  style={{width: hp(11), height: hp(12), resizeMode: 'contain'}}
+                  style={{ width: hp(11), height: hp(12), resizeMode: 'contain' }}
                 />
               </View>
 
@@ -855,7 +887,7 @@ const VendorProfileScreen = () => {
                 width: hp(9),
                 height: hp(6),
                 resizeMode: 'contain',
-                transform: [{rotate: '-90deg'}],
+                transform: [{ rotate: '-90deg' }],
               }}
             />
           </TouchableOpacity>
@@ -872,7 +904,7 @@ const VendorProfileScreen = () => {
               justifyContent: 'space-between',
               marginTop: hp(27),
             }}>
-            <View style={{flexDirection: 'row', alignItems: 'center'}}>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               <View
                 style={{
                   width: hp(29),
@@ -884,7 +916,7 @@ const VendorProfileScreen = () => {
                 }}>
                 <Image
                   source={icons.list_Icon}
-                  style={{width: hp(11), height: hp(12), resizeMode: 'contain'}}
+                  style={{ width: hp(11), height: hp(12), resizeMode: 'contain' }}
                 />
               </View>
 
@@ -905,7 +937,7 @@ const VendorProfileScreen = () => {
                 width: hp(9),
                 height: hp(6),
                 resizeMode: 'contain',
-                transform: [{rotate: '-90deg'}],
+                transform: [{ rotate: '-90deg' }],
               }}
             />
           </TouchableOpacity>
@@ -913,7 +945,7 @@ const VendorProfileScreen = () => {
           {/* Earnings & History */}
           <TouchableOpacity
             onPress={() => {
-              navigation.navigate('VendorApp', {screen: 'Earnings'});
+              navigation.navigate('VendorApp', { screen: 'Earnings' });
             }}
             activeOpacity={0.6}
             style={{
@@ -922,7 +954,7 @@ const VendorProfileScreen = () => {
               justifyContent: 'space-between',
               marginTop: hp(27),
             }}>
-            <View style={{flexDirection: 'row', alignItems: 'center'}}>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               <View
                 style={{
                   width: hp(29),
@@ -934,7 +966,7 @@ const VendorProfileScreen = () => {
                 }}>
                 <Image
                   source={icons.list_Icon}
-                  style={{width: hp(11), height: hp(12), resizeMode: 'contain'}}
+                  style={{ width: hp(11), height: hp(12), resizeMode: 'contain' }}
                 />
               </View>
 
@@ -955,7 +987,7 @@ const VendorProfileScreen = () => {
                 width: hp(9),
                 height: hp(6),
                 resizeMode: 'contain',
-                transform: [{rotate: '-90deg'}],
+                transform: [{ rotate: '-90deg' }],
               }}
             />
           </TouchableOpacity>
@@ -981,7 +1013,7 @@ const VendorProfileScreen = () => {
               justifyContent: 'space-between',
               marginTop: hp(23),
             }}>
-            <View style={{flexDirection: 'row', alignItems: 'center'}}>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               <View
                 style={{
                   width: hp(29),
@@ -993,7 +1025,7 @@ const VendorProfileScreen = () => {
                 }}>
                 <Image
                   source={icons.list_Icon}
-                  style={{width: hp(11), height: hp(12), resizeMode: 'contain'}}
+                  style={{ width: hp(11), height: hp(12), resizeMode: 'contain' }}
                 />
               </View>
 
@@ -1014,7 +1046,7 @@ const VendorProfileScreen = () => {
                 width: hp(9),
                 height: hp(6),
                 resizeMode: 'contain',
-                transform: [{rotate: '-90deg'}],
+                transform: [{ rotate: '-90deg' }],
               }}
             />
           </TouchableOpacity>
@@ -1030,7 +1062,7 @@ const VendorProfileScreen = () => {
               justifyContent: 'space-between',
               marginTop: hp(27),
             }}>
-            <View style={{flexDirection: 'row', alignItems: 'center'}}>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               <View
                 style={{
                   width: hp(29),
@@ -1042,7 +1074,7 @@ const VendorProfileScreen = () => {
                 }}>
                 <Image
                   source={icons.list_Icon}
-                  style={{width: hp(11), height: hp(12), resizeMode: 'contain'}}
+                  style={{ width: hp(11), height: hp(12), resizeMode: 'contain' }}
                 />
               </View>
 
@@ -1063,7 +1095,7 @@ const VendorProfileScreen = () => {
                 width: hp(9),
                 height: hp(6),
                 resizeMode: 'contain',
-                transform: [{rotate: '-90deg'}],
+                transform: [{ rotate: '-90deg' }],
               }}
             />
           </TouchableOpacity>
@@ -1079,7 +1111,7 @@ const VendorProfileScreen = () => {
               justifyContent: 'space-between',
               marginTop: hp(27),
             }}>
-            <View style={{flexDirection: 'row', alignItems: 'center'}}>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               <View
                 style={{
                   width: hp(29),
@@ -1091,7 +1123,7 @@ const VendorProfileScreen = () => {
                 }}>
                 <Image
                   source={icons.list_Icon}
-                  style={{width: hp(11), height: hp(12), resizeMode: 'contain'}}
+                  style={{ width: hp(11), height: hp(12), resizeMode: 'contain' }}
                 />
               </View>
 
@@ -1112,7 +1144,7 @@ const VendorProfileScreen = () => {
                 width: hp(9),
                 height: hp(6),
                 resizeMode: 'contain',
-                transform: [{rotate: '-90deg'}],
+                transform: [{ rotate: '-90deg' }],
               }}
             />
           </TouchableOpacity>
@@ -1126,7 +1158,7 @@ const VendorProfileScreen = () => {
               justifyContent: 'space-between',
               marginTop: hp(25),
             }}>
-            <View style={{flexDirection: 'row', alignItems: 'center'}}>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               <View
                 style={{
                   width: hp(29),
@@ -1138,7 +1170,7 @@ const VendorProfileScreen = () => {
                 }}>
                 <Image
                   source={icons.logout_Icon}
-                  style={{width: hp(11), height: hp(12), resizeMode: 'contain'}}
+                  style={{ width: hp(11), height: hp(12), resizeMode: 'contain' }}
                 />
               </View>
 
@@ -1244,14 +1276,14 @@ const VendorProfileScreen = () => {
                   style={{
                     position: 'absolute',
                     left: `${rangeOptions[selectedRangeIndex].percentage}%`,
-                    transform: [{translateX: -hp(14)}],
+                    transform: [{ translateX: -hp(14) }],
                     width: hp(28),
                     height: hp(28),
                     borderRadius: hp(14),
                     backgroundColor: '#731EE2',
                     elevation: 4,
                     shadowColor: '#000',
-                    shadowOffset: {width: 0, height: 2},
+                    shadowOffset: { width: 0, height: 2 },
                     shadowOpacity: 0.25,
                     shadowRadius: 3,
                   }}
@@ -1286,7 +1318,7 @@ const VendorProfileScreen = () => {
                   </Text>
                 </View>
 
-                <View style={{alignItems: 'flex-end'}}>
+                <View style={{ alignItems: 'flex-end' }}>
                   <Text
                     style={{
                       fontSize: fontSize(22),

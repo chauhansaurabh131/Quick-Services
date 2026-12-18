@@ -24,11 +24,11 @@ const BorderShowLabelTextInputComponent = ({
       <View
         style={{
           borderWidth: 1.5,
-          borderColor: isActive ? '#CDADF6' : '#D2D2D2',
+          borderColor: !editable ? '#D2D2D2' : isActive ? '#CDADF6' : '#D2D2D2',
           borderRadius: hp(12),
           paddingHorizontal: wp(12),
           paddingBottom: hp(10),
-          backgroundColor: editable ? 'transparent' : '#F5F5F5',
+          backgroundColor: editable ? 'transparent' : '#F2F2F2',
         }}>
         {/* Floating Label */}
         {isActive && (
@@ -39,9 +39,9 @@ const BorderShowLabelTextInputComponent = ({
               left: wp(10),
               backgroundColor: colors.white,
               paddingHorizontal: wp(4),
-              fontSize: fontSize(10),
+              fontSize: fontSize(12),
               fontFamily: fontFamily.poppins400,
-              color: colors.pureBlack,
+              color: editable ? colors.pureBlack : '#8E8E93',
             }}>
             {label}
           </Text>
@@ -62,9 +62,9 @@ const BorderShowLabelTextInputComponent = ({
           returnKeyType="done"
           blurOnSubmit
           style={{
-            fontSize: fontSize(14),
-            fontFamily: fontFamily.poppins400,
-            color: editable ? colors.pureBlack : '#666',
+            fontSize: fontSize(16),
+            fontFamily: fontFamily.poppins500,
+            color: editable ? colors.pureBlack : '#8E8E93',
             minHeight: multiline ? hp(40) : hp(20),
             top: 7,
           }}

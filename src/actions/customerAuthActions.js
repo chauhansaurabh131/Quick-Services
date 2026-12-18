@@ -138,6 +138,22 @@ export const saveBusinessAddressFailed = error => ({
   error,
 });
 
+export const updateBusinessAddress = (addressId, payload, callback) => ({
+  type: TYPES.UPDATE_BUSINESS_ADDRESS,
+  data: {addressId, payload, callback},
+});
+
+export const updateBusinessAddressSuccess = (data, payload) => ({
+  type: TYPES.UPDATE_BUSINESS_ADDRESS_SUCCESS,
+  data,
+  payload,
+});
+
+export const updateBusinessAddressFailed = error => ({
+  type: TYPES.UPDATE_BUSINESS_ADDRESS_FAILED,
+  error,
+});
+
 export const getVendorCategories = callback => ({
   type: TYPES.GET_VENDOR_CATEGORIES,
   data: {callback},
@@ -251,6 +267,23 @@ export const saveVendorServicesSuccess = (data, payload) => ({
 
 export const saveVendorServicesFailed = error => ({
   type: TYPES.SAVE_VENDOR_SERVICES_FAILED,
+  error,
+});
+
+export const updateVendorService = (vendorServiceId, payload, callback) => ({
+  type: TYPES.UPDATE_VENDOR_SERVICE,
+  data: {vendorServiceId, payload, callback},
+});
+
+export const updateVendorServiceSuccess = (data, vendorServiceId, payload) => ({
+  type: TYPES.UPDATE_VENDOR_SERVICE_SUCCESS,
+  data,
+  vendorServiceId,
+  payload,
+});
+
+export const updateVendorServiceFailed = error => ({
+  type: TYPES.UPDATE_VENDOR_SERVICE_FAILED,
   error,
 });
 
@@ -831,3 +864,32 @@ export const deleteAccountFailed = error => ({
   error,
 });
 
+export const getNotificationSettings = callback => ({
+  type: TYPES.GET_NOTIFICATION_SETTINGS,
+  data: {callback},
+});
+
+export const getNotificationSettingsSuccess = data => ({
+  type: TYPES.GET_NOTIFICATION_SETTINGS_SUCCESS,
+  data,
+});
+
+export const getNotificationSettingsFailed = error => ({
+  type: TYPES.GET_NOTIFICATION_SETTINGS_FAILED,
+  error,
+});
+
+export const updateNotificationSettings = (payload, callback) => ({
+  type: TYPES.UPDATE_NOTIFICATION_SETTINGS,
+  data: {payload, callback},
+});
+
+export const updateNotificationSettingsSuccess = data => ({
+  type: TYPES.UPDATE_NOTIFICATION_SETTINGS_SUCCESS,
+  data,
+});
+
+export const updateNotificationSettingsFailed = error => ({
+  type: TYPES.UPDATE_NOTIFICATION_SETTINGS_FAILED,
+  error,
+});

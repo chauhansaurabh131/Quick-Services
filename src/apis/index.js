@@ -214,6 +214,16 @@ export const customerAuth = {
         Authorization: token.startsWith('Bearer ') ? token : `Bearer ${token}`,
       },
     }),
+  updateBusinessAddress: (addressId, payload, token) =>
+    api.put(`/vendor/businessAddress/${addressId}`, payload, {
+      headers: {
+        Authorization: token
+          ? token.startsWith('Bearer ')
+            ? token
+            : `Bearer ${token}`
+          : '',
+      },
+    }),
   getVendorCategories: token =>
     api.get('/vendor/categories', {
       headers: {
@@ -285,6 +295,16 @@ export const customerAuth = {
     api.post('/vendor/vendorService', payload, {
       headers: {
         Authorization: token.startsWith('Bearer ') ? token : `Bearer ${token}`,
+      },
+    }),
+  updateVendorService: (vendorServiceId, payload, token) =>
+    api.put(`/vendor/vendorService/${vendorServiceId}`, payload, {
+      headers: {
+        Authorization: token
+          ? token.startsWith('Bearer ')
+            ? token
+            : `Bearer ${token}`
+          : '',
       },
     }),
   resendOtpVendor: payload =>
@@ -438,6 +458,26 @@ export const customerAuth = {
     }),
   deleteFavoriteVendor: (vendorId, token) =>
     api.delete(`/customer/favoriteVendor/vendor/${vendorId}`, {
+      headers: {
+        Authorization: token
+          ? token.startsWith('Bearer ')
+            ? token
+            : `Bearer ${token}`
+          : '',
+      },
+    }),
+  getNotificationSettings: token =>
+    api.get('/customer/notifications/settings', {
+      headers: {
+        Authorization: token
+          ? token.startsWith('Bearer ')
+            ? token
+            : `Bearer ${token}`
+          : '',
+      },
+    }),
+  updateNotificationSettings: (payload, token) =>
+    api.patch('/customer/notifications/settings', payload, {
       headers: {
         Authorization: token
           ? token.startsWith('Bearer ')

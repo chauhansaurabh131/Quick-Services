@@ -1,4 +1,4 @@
-import {call, put, select, takeLatest} from 'redux-saga/effects';
+import {call, put, select, takeEvery, takeLatest} from 'redux-saga/effects';
 import {Platform} from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as TYPES from '../actions/actionTypes';
@@ -394,6 +394,73 @@ function* saveBusinessAddressSaga(action) {
     yield put(actions.saveBusinessAddressFailed(errorData));
 
     if (action.data.callback) {
+      action.data.callback(errorData, null);
+    }
+  }
+}
+
+function* updateBusinessAddressSaga(action) {
+  try {
+    const {addressId, payload, callback} = action.data;
+    console.log(
+      'Update Business Address Request:',
+      addressId,
+      JSON.stringify(payload, null, 2),
+    );
+    let token = yield call(AsyncStorage.getItem, 'token');
+    if (typeof token === 'object' && token !== null) {
+      token = token.token || token.accessToken;
+    }
+    if (!token || token === '[object Object]') {
+      const authState = yield select(state => state.auth);
+      let rawToken =
+        authState?.user?.token ||
+        authState?.user?.accessToken ||
+        authState?.user?.data?.token ||
+        authState?.user?.data?.accessToken ||
+        authState?.user?.tokens?.access?.token ||
+        authState?.user?.tokens?.access ||
+        authState?.user?.data?.tokens?.access?.token ||
+        authState?.user?.data?.tokens?.access ||
+        authState?.user?.user?.token ||
+        authState?.user?.data?.user?.token;
+
+      if (typeof rawToken === 'object' && rawToken !== null) {
+        rawToken = rawToken.token || rawToken.accessToken;
+      }
+      token = typeof rawToken === 'string' ? rawToken : null;
+    }
+
+    const response = yield call(
+      customerAuth.updateBusinessAddress,
+      addressId,
+      payload,
+      token || '',
+    );
+    console.log(
+      'Update Business Address Response:',
+      JSON.stringify(response.data, null, 2),
+    );
+
+    yield put(
+      actions.updateBusinessAddressSuccess(
+        response.data.data || response.data,
+        payload,
+      ),
+    );
+
+    if (callback) {
+      callback(null, response.data);
+    }
+  } catch (error) {
+    const errorData = error?.response?.data || error.message;
+    console.log(
+      'Update Business Address Error:',
+      JSON.stringify(errorData, null, 2),
+    );
+    yield put(actions.updateBusinessAddressFailed(errorData));
+
+    if (action?.data?.callback) {
       action.data.callback(errorData, null);
     }
   }
@@ -868,6 +935,74 @@ function* saveVendorServicesSaga(action) {
       JSON.stringify(errorData, null, 2),
     );
     yield put(actions.saveVendorServicesFailed(errorData));
+
+    if (action?.data?.callback) {
+      action.data.callback(errorData, null);
+    }
+  }
+}
+
+function* updateVendorServiceSaga(action) {
+  try {
+    const {vendorServiceId, payload, callback} = action.data;
+    console.log(
+      'Update Vendor Service Request:',
+      vendorServiceId,
+      JSON.stringify(payload, null, 2),
+    );
+    let token = yield call(AsyncStorage.getItem, 'token');
+    if (typeof token === 'object' && token !== null) {
+      token = token.token || token.accessToken;
+    }
+    if (!token || token === '[object Object]') {
+      const authState = yield select(state => state.auth);
+      let rawToken =
+        authState?.user?.token ||
+        authState?.user?.accessToken ||
+        authState?.user?.data?.token ||
+        authState?.user?.data?.accessToken ||
+        authState?.user?.tokens?.access?.token ||
+        authState?.user?.tokens?.access ||
+        authState?.user?.data?.tokens?.access?.token ||
+        authState?.user?.data?.tokens?.access ||
+        authState?.user?.user?.token ||
+        authState?.user?.data?.user?.token;
+
+      if (typeof rawToken === 'object' && rawToken !== null) {
+        rawToken = rawToken.token || rawToken.accessToken;
+      }
+      token = typeof rawToken === 'string' ? rawToken : null;
+    }
+
+    const response = yield call(
+      customerAuth.updateVendorService,
+      vendorServiceId,
+      payload,
+      token || '',
+    );
+    console.log(
+      'Update Vendor Service Response:',
+      JSON.stringify(response.data, null, 2),
+    );
+
+    yield put(
+      actions.updateVendorServiceSuccess(
+        response.data?.data || response.data,
+        vendorServiceId,
+        payload,
+      ),
+    );
+
+    if (callback) {
+      callback(null, response.data);
+    }
+  } catch (error) {
+    const errorData = error?.response?.data || error.message;
+    console.log(
+      'Update Vendor Service Error:',
+      JSON.stringify(errorData, null, 2),
+    );
+    yield put(actions.updateVendorServiceFailed(errorData));
 
     if (action?.data?.callback) {
       action.data.callback(errorData, null);
@@ -2528,7 +2663,7 @@ function* uploadProfilePicSaga(action) {
     const updatePayload = {
       profileImage: displayUrl,
       profilePic: displayUrl,
-      userProfilePic: [{ url: displayUrl, isProfilePic: true }],
+      userProfilePic: [{url: displayUrl, isProfilePic: true}],
     };
 
     console.log(
@@ -3281,7 +3416,8 @@ function* verifyUpdateOtpSaga(action) {
     console.log(
       '==================================================',
       '\n[Redux Saga: VERIFY_UPDATE_OTP Request]',
-      '\nPayload:', JSON.stringify(payload, null, 2),
+      '\nPayload:',
+      JSON.stringify(payload, null, 2),
       '\n==================================================',
     );
 
@@ -3317,7 +3453,8 @@ function* verifyUpdateOtpSaga(action) {
     console.log(
       '==================================================',
       '\n[Redux Saga: VERIFY_UPDATE_OTP Success]',
-      '\nResponse:', JSON.stringify(response.data, null, 2),
+      '\nResponse:',
+      JSON.stringify(response.data, null, 2),
       '\n==================================================',
     );
 
@@ -3334,7 +3471,8 @@ function* verifyUpdateOtpSaga(action) {
       '==================================================',
       '\n[Redux Saga: VERIFY_UPDATE_OTP Error]',
       `\nStatus Code: ${error?.response?.status || 'N/A'}`,
-      '\nError Details:', JSON.stringify(errorData, null, 2),
+      '\nError Details:',
+      JSON.stringify(errorData, null, 2),
       '\n==================================================',
     );
     yield put(actions.verifyUpdateOtpFailed(errorData));
@@ -3351,7 +3489,8 @@ function* sendUpdateMobileOtpSaga(action) {
     console.log(
       '==================================================',
       '\n[Redux Saga: SEND_UPDATE_MOBILE_OTP Request]',
-      '\nPayload:', JSON.stringify(payload, null, 2),
+      '\nPayload:',
+      JSON.stringify(payload, null, 2),
       '\n==================================================',
     );
 
@@ -3384,7 +3523,8 @@ function* sendUpdateMobileOtpSaga(action) {
     console.log(
       '==================================================',
       '\n[Redux Saga: SEND_UPDATE_MOBILE_OTP Success] OTP sent to new mobile',
-      '\nResponse:', JSON.stringify(response.data, null, 2),
+      '\nResponse:',
+      JSON.stringify(response.data, null, 2),
       '\n==================================================',
     );
 
@@ -3392,7 +3532,9 @@ function* sendUpdateMobileOtpSaga(action) {
     // UPDATE_USER_CUSTOMER_SUCCESS — so the reducer does NOT write the new
     // mobileNumber into Redux state yet. The number only gets committed after
     // the OTP is verified via verifyUpdateOtpSaga.
-    yield put(actions.sendUpdateMobileOtpSuccess(response.data.data || response.data));
+    yield put(
+      actions.sendUpdateMobileOtpSuccess(response.data.data || response.data),
+    );
 
     if (callback) {
       callback(null, response.data);
@@ -3403,7 +3545,8 @@ function* sendUpdateMobileOtpSaga(action) {
       '==================================================',
       '\n[Redux Saga: SEND_UPDATE_MOBILE_OTP Error]',
       `\nStatus Code: ${error?.response?.status || 'N/A'}`,
-      '\nError Details:', JSON.stringify(errorData, null, 2),
+      '\nError Details:',
+      JSON.stringify(errorData, null, 2),
       '\n==================================================',
     );
     yield put(actions.sendUpdateMobileOtpFailed(errorData));
@@ -3496,6 +3639,224 @@ function* deleteAccountSaga(action) {
   }
 }
 
+function* getNotificationSettingsSaga(action) {
+  try {
+    const callback = action?.data?.callback;
+
+    let token = yield call([AsyncStorage, 'getItem'], 'token');
+    if (typeof token === 'object' && token !== null) {
+      token = token.token || token.accessToken;
+    }
+    if (!token || token === '[object Object]') {
+      const authState = yield select(state => state.auth);
+      let rawToken =
+        authState?.user?.token ||
+        authState?.user?.accessToken ||
+        authState?.user?.data?.token ||
+        authState?.user?.data?.accessToken ||
+        authState?.user?.tokens?.access?.token ||
+        authState?.user?.tokens?.access ||
+        authState?.user?.data?.tokens?.access?.token ||
+        authState?.user?.data?.tokens?.access ||
+        authState?.user?.user?.token ||
+        authState?.user?.data?.user?.token;
+
+      if (typeof rawToken === 'object' && rawToken !== null) {
+        rawToken = rawToken.token || rawToken.accessToken;
+      }
+      token = typeof rawToken === 'string' ? rawToken : null;
+    }
+
+    console.log(
+      '==================================================',
+      '\n[Redux Saga: GET_NOTIFICATION_SETTINGS Request]',
+      '\nEndpoint: GET https://service.mntech.website/v1/customer/notifications/settings',
+      `\nToken Preview: ${token ? `${token.substring(0, 25)}...` : 'NONE'}`,
+      '\n==================================================',
+    );
+
+    const response = yield call(
+      customerAuth.getNotificationSettings,
+      token || '',
+    );
+
+    console.log(
+      '==================================================',
+      '\n[Redux Saga: GET_NOTIFICATION_SETTINGS Success]',
+      `\nStatus: ${response?.status}`,
+      '\nData:',
+      JSON.stringify(response?.data, null, 2),
+      '\n==================================================',
+    );
+
+    const rawData =
+      response?.data?.data || response?.data?.settings || response?.data || {};
+
+    const isPushEnabled = Boolean(rawData?.pushEnabled ?? false);
+    const isChatMessages = Boolean(rawData?.chatMessages ?? true);
+    const isPromotions = Boolean(rawData?.promotions ?? false);
+    const isBookingUpdates = Boolean(rawData?.bookingUpdates ?? false);
+
+    const responseData = {
+      pushEnabled: isPushEnabled,
+      chatMessages: isChatMessages,
+      promotions: isPromotions,
+      bookingUpdates: isBookingUpdates,
+    };
+
+    yield put(actions.getNotificationSettingsSuccess(responseData));
+
+    if (callback) {
+      callback(null, responseData);
+    }
+  } catch (error) {
+    const errorData = error?.response?.data || error.message;
+    console.log(
+      '==================================================',
+      '\n[Redux Saga: GET_NOTIFICATION_SETTINGS Error]',
+      `\nStatus Code: ${error?.response?.status || 'N/A'}`,
+      '\nError Details:',
+      JSON.stringify(errorData, null, 2),
+      '\n==================================================',
+    );
+    yield put(actions.getNotificationSettingsFailed(errorData));
+
+    if (action?.data?.callback) {
+      action.data.callback(errorData, null);
+    }
+  }
+}
+
+function* updateNotificationSettingsSaga(action) {
+  try {
+    const authState = yield select(state => state.auth);
+    const currentSettings = authState?.notificationSettings || {};
+
+    const inputPayload = action?.data?.payload || {};
+    const payload = {
+      pushEnabled:
+        inputPayload.pushEnabled !== undefined
+          ? Boolean(inputPayload.pushEnabled)
+          : currentSettings.pushEnabled !== undefined
+          ? Boolean(currentSettings.pushEnabled)
+          : true,
+      chatMessages:
+        inputPayload.chatMessages !== undefined
+          ? Boolean(inputPayload.chatMessages)
+          : currentSettings.chatMessages !== undefined
+          ? Boolean(currentSettings.chatMessages)
+          : true,
+      promotions:
+        inputPayload.promotions !== undefined
+          ? Boolean(inputPayload.promotions)
+          : currentSettings.promotions !== undefined
+          ? Boolean(currentSettings.promotions)
+          : false,
+      bookingUpdates:
+        inputPayload.bookingUpdates !== undefined
+          ? Boolean(inputPayload.bookingUpdates)
+          : currentSettings.bookingUpdates !== undefined
+          ? Boolean(currentSettings.bookingUpdates)
+          : false,
+    };
+    const callback = action?.data?.callback;
+
+    let token = action?.data?.payload?.token;
+    if (!token) {
+      token = yield call([AsyncStorage, 'getItem'], 'token');
+    }
+    if (typeof token === 'object' && token !== null) {
+      token = token.token || token.accessToken;
+    }
+    if (!token || token === '[object Object]') {
+      let rawToken =
+        authState?.user?.token ||
+        authState?.user?.accessToken ||
+        authState?.user?.data?.token ||
+        authState?.user?.data?.accessToken ||
+        authState?.user?.tokens?.access?.token ||
+        authState?.user?.tokens?.access ||
+        authState?.user?.data?.tokens?.access?.token ||
+        authState?.user?.data?.tokens?.access ||
+        authState?.user?.user?.token ||
+        authState?.user?.data?.user?.token;
+
+      if (typeof rawToken === 'object' && rawToken !== null) {
+        rawToken = rawToken.token || rawToken.accessToken;
+      }
+      token = typeof rawToken === 'string' ? rawToken : null;
+    }
+
+    console.log(
+      '==================================================',
+      '\n[Redux Saga: UPDATE_NOTIFICATION_SETTINGS Request]',
+      '\nEndpoint: PATCH https://service.mntech.website/v1/customer/notifications/settings',
+      `\nToken Preview: ${token ? `${token.substring(0, 25)}...` : 'NONE'}`,
+      '\nPayload:',
+      JSON.stringify(payload, null, 2),
+      '\n==================================================',
+    );
+
+    const response = yield call(
+      customerAuth.updateNotificationSettings,
+      payload,
+      token || '',
+    );
+
+    console.log(
+      '==================================================',
+      '\n[Redux Saga: UPDATE_NOTIFICATION_SETTINGS Success]',
+      `\nStatus: ${response?.status}`,
+      '\nData:',
+      JSON.stringify(response?.data || payload, null, 2),
+      '\n==================================================',
+    );
+
+    const rawData =
+      response?.data?.data || response?.data?.settings || response?.data || {};
+
+    const responseData = {
+      pushEnabled:
+        rawData?.pushEnabled !== undefined
+          ? Boolean(rawData.pushEnabled)
+          : payload.pushEnabled,
+      chatMessages:
+        rawData?.chatMessages !== undefined
+          ? Boolean(rawData.chatMessages)
+          : payload.chatMessages,
+      promotions:
+        rawData?.promotions !== undefined
+          ? Boolean(rawData.promotions)
+          : payload.promotions,
+      bookingUpdates:
+        rawData?.bookingUpdates !== undefined
+          ? Boolean(rawData.bookingUpdates)
+          : payload.bookingUpdates,
+    };
+
+    yield put(actions.updateNotificationSettingsSuccess(responseData));
+
+    if (callback) {
+      callback(null, responseData);
+    }
+  } catch (error) {
+    const errorData = error?.response?.data || error.message;
+    console.log(
+      '==================================================',
+      '\n[Redux Saga: UPDATE_NOTIFICATION_SETTINGS Error]',
+      `\nStatus Code: ${error?.response?.status || 'N/A'}`,
+      '\nError Details:',
+      JSON.stringify(errorData, null, 2),
+      '\n==================================================',
+    );
+    yield put(actions.updateNotificationSettingsFailed(errorData));
+
+    if (action?.data?.callback) {
+      action.data.callback(errorData, null);
+    }
+  }
+}
+
 export default function* customerAuthSaga() {
   yield takeLatest(TYPES.LOGIN_CUSTOMER, registerCustomer);
   yield takeLatest(TYPES.REGISTER_VENDOR, registerVendor);
@@ -3504,6 +3865,7 @@ export default function* customerAuthSaga() {
   yield takeLatest(TYPES.UPDATE_USER_CUSTOMER, updateCustomerUser);
   yield takeLatest(TYPES.UPDATE_VENDOR_PROFILE, updateVendorProfileSaga);
   yield takeLatest(TYPES.SAVE_BUSINESS_ADDRESS, saveBusinessAddressSaga);
+  yield takeLatest(TYPES.UPDATE_BUSINESS_ADDRESS, updateBusinessAddressSaga);
   yield takeLatest(TYPES.GET_VENDOR_CATEGORIES, getVendorCategoriesSaga);
   yield takeLatest(TYPES.GET_CATEGORIES, getCategoriesSaga);
   yield takeLatest(TYPES.GET_CATEGORY_BY_ID, getCategoryByIdSaga);
@@ -3514,6 +3876,7 @@ export default function* customerAuthSaga() {
   );
   yield takeLatest(TYPES.GET_VENDOR_USER_DETAILS, getVendorUserDetailsSaga);
   yield takeLatest(TYPES.SAVE_VENDOR_SERVICES, saveVendorServicesSaga);
+  yield takeEvery(TYPES.UPDATE_VENDOR_SERVICE, updateVendorServiceSaga);
   yield takeLatest(TYPES.RESEND_OTP_VENDOR, resendOtpVendorSaga);
   yield takeLatest(TYPES.LOGIN_VENDOR, loginVendorSaga);
   yield takeLatest(TYPES.GET_MY_AVAILABILITY, getMyAvailabilitySaga);
@@ -3554,4 +3917,12 @@ export default function* customerAuthSaga() {
   yield takeLatest(TYPES.VERIFY_UPDATE_OTP, verifyUpdateOtpSaga);
   yield takeLatest(TYPES.SEND_UPDATE_MOBILE_OTP, sendUpdateMobileOtpSaga);
   yield takeLatest(TYPES.DELETE_ACCOUNT, deleteAccountSaga);
+  yield takeLatest(
+    TYPES.GET_NOTIFICATION_SETTINGS,
+    getNotificationSettingsSaga,
+  );
+  yield takeLatest(
+    TYPES.UPDATE_NOTIFICATION_SETTINGS,
+    updateNotificationSettingsSaga,
+  );
 }

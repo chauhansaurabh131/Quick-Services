@@ -53,12 +53,73 @@ const syncUserAddresses = (stateUser, addressList) => {
   return updatedUser;
 };
 
+const getServiceMasterKey = item => {
+  if (!item || typeof item !== 'object') {
+    return item ? String(item) : null;
+  }
+  const sid = item.serviceId;
+  if (sid && typeof sid === 'object') {
+    return sid._id || sid.id ? String(sid._id || sid.id) : null;
+  }
+  if (sid) {
+    return String(sid);
+  }
+  return item._id || item.id ? String(item._id || item.id) : null;
+};
+
+const mergeVendorServicesList = (existingList, newItems) => {
+  if (!Array.isArray(newItems) || newItems.length === 0) {
+    return Array.isArray(existingList) ? existingList : [];
+  }
+  const base = Array.isArray(existingList) ? [...existingList] : [];
+  newItems.forEach(item => {
+    const key = getServiceMasterKey(item);
+    const idx = key
+      ? base.findIndex(existing => getServiceMasterKey(existing) === key)
+      : -1;
+    if (idx >= 0) {
+      base[idx] = {...base[idx], ...item};
+    } else {
+      base.push(item);
+    }
+  });
+  return base;
+};
+
+const updateSingleVendorServiceInList = (
+  list,
+  vendorServiceId,
+  updatedData,
+  payload,
+) => {
+  if (!Array.isArray(list)) {
+    return list;
+  }
+  return list.map(item => {
+    if (!item || typeof item !== 'object') {
+      return item;
+    }
+    const itemId = item._id || item.id;
+    if (itemId && String(itemId) === String(vendorServiceId)) {
+      return {
+        ...item,
+        ...(typeof updatedData === 'object' && updatedData !== null
+          ? updatedData
+          : {}),
+        ...(typeof payload === 'object' && payload !== null ? payload : {}),
+      };
+    }
+    return item;
+  });
+};
+
 const initialState = {
   loading: false,
   user: null,
   error: null,
   isLoggedIn: false,
   favoriteVendors: [],
+  notificationSettings: null,
 };
 
 const customerAuthReducer = (state = initialState, action) => {
@@ -72,7 +133,9 @@ const customerAuthReducer = (state = initialState, action) => {
     case TYPES.UPLOAD_PROFILE_PIC:
     case TYPES.UPDATE_VENDOR_PROFILE:
     case TYPES.SAVE_BUSINESS_ADDRESS:
+    case TYPES.UPDATE_BUSINESS_ADDRESS:
     case TYPES.SAVE_VENDOR_SERVICES:
+    case TYPES.UPDATE_VENDOR_SERVICE:
     case TYPES.GET_VENDOR_SERVICES_BY_CATEGORY:
     case TYPES.GET_VENDOR_USER_DETAILS:
     case TYPES.GET_MY_AVAILABILITY:
@@ -92,6 +155,8 @@ const customerAuthReducer = (state = initialState, action) => {
     case TYPES.VERIFY_UPDATE_OTP:
     case TYPES.SEND_UPDATE_MOBILE_OTP:
     case TYPES.DELETE_ACCOUNT:
+    case TYPES.GET_NOTIFICATION_SETTINGS:
+    case TYPES.UPDATE_NOTIFICATION_SETTINGS:
       return {
         ...state,
         loading: true,
@@ -323,7 +388,9 @@ const customerAuthReducer = (state = initialState, action) => {
     case TYPES.UPLOAD_PROFILE_PIC_FAILED:
     case TYPES.UPDATE_VENDOR_PROFILE_FAILED:
     case TYPES.SAVE_BUSINESS_ADDRESS_FAILED:
+    case TYPES.UPDATE_BUSINESS_ADDRESS_FAILED:
     case TYPES.SAVE_VENDOR_SERVICES_FAILED:
+    case TYPES.UPDATE_VENDOR_SERVICE_FAILED:
     case TYPES.GET_VENDOR_SERVICES_BY_CATEGORY_FAILED:
     case TYPES.GET_VENDOR_USER_DETAILS_FAILED:
     case TYPES.GET_MY_AVAILABILITY_FAILED:
@@ -442,6 +509,7 @@ const customerAuthReducer = (state = initialState, action) => {
     case TYPES.UPLOAD_PROFILE_PIC_SUCCESS:
     case TYPES.UPDATE_VENDOR_PROFILE_SUCCESS:
     case TYPES.SAVE_BUSINESS_ADDRESS_SUCCESS:
+    case TYPES.UPDATE_BUSINESS_ADDRESS_SUCCESS:
     case TYPES.SAVE_VENDOR_SERVICES_SUCCESS: {
       const updatedPic =
         action.payload?.profileImage ||
@@ -453,17 +521,115 @@ const customerAuthReducer = (state = initialState, action) => {
         action.data?.vendorUser?.profilePic ||
         action.data?.vendorUser?.profileImage;
 
+      const updatedName =
+        action.payload?.name ||
+        action.payload?.fullName ||
+        action.data?.name ||
+        action.data?.fullName ||
+        action.data?.user?.name ||
+        action.data?.user?.fullName ||
+        action.data?.vendorUser?.name;
+
+      const isServicesAction =
+        action.type === TYPES.SAVE_VENDOR_SERVICES_SUCCESS;
+      const savedVendorServices = isServicesAction
+        ? Array.isArray(action.data)
+          ? action.data
+          : Array.isArray(action.data?.vendorServices)
+          ? action.data.vendorServices
+          : action.payload?.services
+        : null;
+
+      const isAddressAction =
+        action.type === TYPES.SAVE_BUSINESS_ADDRESS_SUCCESS ||
+        action.type === TYPES.UPDATE_BUSINESS_ADDRESS_SUCCESS;
+      const updatedBusinessAddress = isAddressAction
+        ? {
+            ...(state.vendorUserDetails?.businessAddress || {}),
+            ...(typeof action.data === 'object' && action.data !== null
+              ? action.data
+              : {}),
+            ...action.payload,
+          }
+        : null;
+
       return {
         ...state,
         loading: false,
+        ...(isAddressAction && state.vendorUserDetails
+          ? {
+              vendorUserDetails: {
+                ...state.vendorUserDetails,
+                businessAddress: updatedBusinessAddress,
+                ...(state.vendorUserDetails?.data
+                  ? {
+                      data: {
+                        ...state.vendorUserDetails.data,
+                        businessAddress: {
+                          ...(state.vendorUserDetails.data.businessAddress ||
+                            {}),
+                          ...updatedBusinessAddress,
+                        },
+                      },
+                    }
+                  : {}),
+              },
+            }
+          : {}),
+        ...(isServicesAction &&
+        Array.isArray(savedVendorServices) &&
+        state.vendorUserDetails
+          ? {
+              vendorUserDetails: {
+                ...state.vendorUserDetails,
+                services: mergeVendorServicesList(
+                  state.vendorUserDetails?.services,
+                  savedVendorServices,
+                ),
+                vendorServices: mergeVendorServicesList(
+                  state.vendorUserDetails?.vendorServices,
+                  savedVendorServices,
+                ),
+                ...(state.vendorUserDetails?.data
+                  ? {
+                      data: {
+                        ...state.vendorUserDetails.data,
+                        services: mergeVendorServicesList(
+                          state.vendorUserDetails.data?.services,
+                          savedVendorServices,
+                        ),
+                        vendorServices: mergeVendorServicesList(
+                          state.vendorUserDetails.data?.vendorServices,
+                          savedVendorServices,
+                        ),
+                      },
+                    }
+                  : {}),
+              },
+            }
+          : {}),
         user: {
           ...state.user,
           ...action.data,
+          ...(isServicesAction && Array.isArray(savedVendorServices)
+            ? {
+                vendorServices: mergeVendorServicesList(
+                  state.user?.vendorServices,
+                  savedVendorServices,
+                ),
+              }
+            : {}),
           ...(updatedPic
             ? {
                 profileImage: updatedPic,
                 profilePic: updatedPic,
                 userProfilePic: updatedPic,
+              }
+            : {}),
+          ...(updatedName
+            ? {
+                name: updatedName,
+                fullName: updatedName,
               }
             : {}),
           serviceRadius:
@@ -474,6 +640,20 @@ const customerAuthReducer = (state = initialState, action) => {
             ...state.user?.user,
             ...action.data?.user,
             ...action.payload,
+            ...(isServicesAction && Array.isArray(savedVendorServices)
+              ? {
+                  vendorServices: mergeVendorServicesList(
+                    state.user?.user?.vendorServices,
+                    savedVendorServices,
+                  ),
+                }
+              : {}),
+            ...(updatedName
+              ? {
+                  name: updatedName,
+                  fullName: updatedName,
+                }
+              : {}),
             ...(updatedPic
               ? {
                   profileImage: updatedPic,
@@ -486,6 +666,12 @@ const customerAuthReducer = (state = initialState, action) => {
             ...state.user?.customerUser,
             ...action.data?.customerUser,
             ...action.payload,
+            ...(updatedName
+              ? {
+                  name: updatedName,
+                  fullName: updatedName,
+                }
+              : {}),
             ...(updatedPic
               ? {
                   profileImage: updatedPic,
@@ -498,6 +684,20 @@ const customerAuthReducer = (state = initialState, action) => {
             ...state.user?.vendorUser,
             ...action.data?.vendorUser,
             ...action.payload,
+            ...(isServicesAction && Array.isArray(savedVendorServices)
+              ? {
+                  vendorServices: mergeVendorServicesList(
+                    state.user?.vendorUser?.vendorServices,
+                    savedVendorServices,
+                  ),
+                }
+              : {}),
+            ...(updatedName
+              ? {
+                  name: updatedName,
+                  fullName: updatedName,
+                }
+              : {}),
             ...(updatedPic
               ? {
                   profileImage: updatedPic,
@@ -508,6 +708,63 @@ const customerAuthReducer = (state = initialState, action) => {
           },
         },
         isLoggedIn: true,
+        error: null,
+      };
+    }
+    case TYPES.UPDATE_VENDOR_SERVICE_SUCCESS: {
+      const targetId = action.vendorServiceId;
+      const updatedData = action.data;
+      const updatePayload = action.payload;
+
+      const patchList = list =>
+        updateSingleVendorServiceInList(
+          list,
+          targetId,
+          updatedData,
+          updatePayload,
+        );
+
+      return {
+        ...state,
+        loading: false,
+        ...(state.vendorUserDetails
+          ? {
+              vendorUserDetails: {
+                ...state.vendorUserDetails,
+                services: patchList(state.vendorUserDetails?.services),
+                vendorServices: patchList(
+                  state.vendorUserDetails?.vendorServices,
+                ),
+                ...(state.vendorUserDetails?.data
+                  ? {
+                      data: {
+                        ...state.vendorUserDetails.data,
+                        services: patchList(
+                          state.vendorUserDetails.data?.services,
+                        ),
+                        vendorServices: patchList(
+                          state.vendorUserDetails.data?.vendorServices,
+                        ),
+                      },
+                    }
+                  : {}),
+              },
+            }
+          : {}),
+        user: {
+          ...state.user,
+          vendorServices: patchList(state.user?.vendorServices),
+          user: {
+            ...state.user?.user,
+            services: patchList(state.user?.user?.services),
+            vendorServices: patchList(state.user?.user?.vendorServices),
+          },
+          vendorUser: {
+            ...state.user?.vendorUser,
+            services: patchList(state.user?.vendorUser?.services),
+            vendorServices: patchList(state.user?.vendorUser?.vendorServices),
+          },
+        },
         error: null,
       };
     }
@@ -528,12 +785,12 @@ const customerAuthReducer = (state = initialState, action) => {
           user: {
             ...state.user?.user,
             ...action.data?.user,
-            ...(updatedMobile != null ? { mobileNumber: updatedMobile } : {}),
+            ...(updatedMobile != null ? {mobileNumber: updatedMobile} : {}),
           },
           customerUser: {
             ...state.user?.customerUser,
             ...action.data?.customerUser,
-            ...(updatedMobile != null ? { mobileNumber: updatedMobile } : {}),
+            ...(updatedMobile != null ? {mobileNumber: updatedMobile} : {}),
           },
         },
         isLoggedIn: true,
@@ -877,7 +1134,9 @@ const customerAuthReducer = (state = initialState, action) => {
     case TYPES.UPDATE_USER_CUSTOMER_FAILED:
     case TYPES.UPDATE_VENDOR_PROFILE_FAILED:
     case TYPES.SAVE_BUSINESS_ADDRESS_FAILED:
+    case TYPES.UPDATE_BUSINESS_ADDRESS_FAILED:
     case TYPES.SAVE_VENDOR_SERVICES_FAILED:
+    case TYPES.UPDATE_VENDOR_SERVICE_FAILED:
     case TYPES.GET_VENDOR_SERVICES_BY_CATEGORY_FAILED:
     case TYPES.GET_VENDOR_USER_DETAILS_FAILED:
     case TYPES.GET_MY_AVAILABILITY_FAILED:
@@ -897,11 +1156,42 @@ const customerAuthReducer = (state = initialState, action) => {
     case TYPES.GET_FAVORITE_VENDORS_FAILED:
     case TYPES.DELETE_FAVORITE_VENDOR_FAILED:
     case TYPES.DELETE_ACCOUNT_FAILED:
+    case TYPES.GET_NOTIFICATION_SETTINGS_FAILED:
+    case TYPES.UPDATE_NOTIFICATION_SETTINGS_FAILED:
       return {
         ...state,
         loading: false,
         error: action.error,
       };
+    case TYPES.GET_NOTIFICATION_SETTINGS_SUCCESS:
+    case TYPES.UPDATE_NOTIFICATION_SETTINGS_SUCCESS: {
+      const settings = action.data || action.payload || {};
+      return {
+        ...state,
+        loading: false,
+        notificationSettings: {
+          ...(state.notificationSettings || {}),
+          ...settings,
+          pushEnabled:
+            settings.pushEnabled !== undefined
+              ? Boolean(settings.pushEnabled)
+              : state.notificationSettings?.pushEnabled ?? false,
+          chatMessages:
+            settings.chatMessages !== undefined
+              ? Boolean(settings.chatMessages)
+              : state.notificationSettings?.chatMessages ?? true,
+          promotions:
+            settings.promotions !== undefined
+              ? Boolean(settings.promotions)
+              : state.notificationSettings?.promotions ?? false,
+          bookingUpdates:
+            settings.bookingUpdates !== undefined
+              ? Boolean(settings.bookingUpdates)
+              : state.notificationSettings?.bookingUpdates ?? false,
+        },
+        error: null,
+      };
+    }
     case TYPES.DELETE_ACCOUNT_SUCCESS:
     case TYPES.LOGOUT:
       return {
